@@ -28,6 +28,7 @@ env:
 
 jobs:
   python-ci:
+    name: Python CI
     strategy:
       matrix:
         PythonVersion: ['3.8', '3.9']
@@ -94,7 +95,15 @@ jobs:
     runs-on: ubuntu-22.04
     if: ${{ github.ref_name == 'main' }}
     needs: python-ci
+    outputs:
+      image-name: ${{ steps.set-image-name.outputs.name }}
     steps:
+
+    - name: Expose configured Docker image name
+      id: set-image-name
+      run: echo "name=${DOCKER_IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+      env:
+        DOCKER_IMAGE_NAME: ${{ env.DockerImageName }}
 
     - uses: actions/download-artifact@v4
       name: Download python artifacts
@@ -153,14 +162,16 @@ jobs:
     with:
       environment: development
       version: ${{ github.sha }}
+      image-name: ${{ needs.docker-ci.outputs.image-name }}
 
   deploy-helm-stg:
     name: Deploy helm to Staging
     uses: ./.github/workflows/reusable-deployment.yml
-    needs: [deploy-helm-dev]
+    needs: [deploy-helm-dev, docker-ci]
     secrets: inherit
     with:
       environment: staging
       version: ${{ github.sha }}
+      image-name: ${{ needs.docker-ci.outputs.image-name }}
       helm-values-path: ./todoapp/values/stg.yaml
       helm-release-name: todoapp-staging

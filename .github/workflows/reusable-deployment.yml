@@ -11,6 +11,9 @@ on:
       version:
         required: true
         type: string
+      image-name:
+        required: true
+        type: string
       helm-values-path:
         type: string
         default: './todoapp/values.yaml'
@@ -52,7 +55,7 @@ jobs:
 
       - name: Verify application image is available
         env:
-          IMAGE_REPOSITORY: ${{ secrets.DOCKERHUB_USERNAME }}/todoapp
+          IMAGE_REPOSITORY: ${{ secrets.DOCKERHUB_USERNAME }}/${{ inputs.image-name }}
           IMAGE_TAG: ${{ inputs.version }}
         run: docker pull "${IMAGE_REPOSITORY}:${IMAGE_TAG}"
 
@@ -68,7 +71,7 @@ jobs:
           --set todoapp.secrets.DB_USER="${{ secrets.MYSQL_USER }}" \
           --set todoapp.secrets.DB_PASSWORD="${{ secrets.MYSQL_PASSWORD }}" \
           --set todoapp.secrets.DB_HOST="${{ secrets.APP_DB_HOST }}" \
-          --set-string todoapp.image.repository='${{ secrets.DOCKERHUB_USERNAME }}/todoapp' \
+          --set-string todoapp.image.repository='${{ secrets.DOCKERHUB_USERNAME }}/${{ inputs.image-name }}' \
           --set-string todoapp.image.tag='${{ inputs.version }}'
 
       - name: Deploy helm to Development
@@ -83,6 +86,6 @@ jobs:
           --set todoapp.secrets.DB_USER="${{ secrets.MYSQL_USER }}" \
           --set todoapp.secrets.DB_PASSWORD="${{ secrets.MYSQL_PASSWORD }}" \
           --set todoapp.secrets.DB_HOST="${{ secrets.APP_DB_HOST }}" \
-          --set-string todoapp.image.repository='${{ secrets.DOCKERHUB_USERNAME }}/todoapp' \
+          --set-string todoapp.image.repository='${{ secrets.DOCKERHUB_USERNAME }}/${{ inputs.image-name }}' \
           --set-string todoapp.image.tag='${{ inputs.version }}'
 
