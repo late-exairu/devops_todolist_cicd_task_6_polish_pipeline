@@ -50,6 +50,12 @@ jobs:
         with:
           config: ./cluster.yml
 
+      - name: Verify application image is available
+        env:
+          IMAGE_REPOSITORY: ${{ secrets.DOCKERHUB_USERNAME }}/todoapp
+          IMAGE_TAG: ${{ inputs.version }}
+        run: docker pull "${IMAGE_REPOSITORY}:${IMAGE_TAG}"
+
       - name: Dry Run Helm
         run: |
           helm install --dry-run ${{ inputs.helm-release-name }} ./todoapp-*.tgz  \
@@ -62,7 +68,8 @@ jobs:
           --set todoapp.secrets.DB_USER="${{ secrets.MYSQL_USER }}" \
           --set todoapp.secrets.DB_PASSWORD="${{ secrets.MYSQL_PASSWORD }}" \
           --set todoapp.secrets.DB_HOST="${{ secrets.APP_DB_HOST }}" \
-          --set todoapp.image.tag=${{ github.sha }}
+          --set-string todoapp.image.repository='${{ secrets.DOCKERHUB_USERNAME }}/todoapp' \
+          --set-string todoapp.image.tag='${{ inputs.version }}'
 
       - name: Deploy helm to Development
         run: |
@@ -76,5 +83,6 @@ jobs:
           --set todoapp.secrets.DB_USER="${{ secrets.MYSQL_USER }}" \
           --set todoapp.secrets.DB_PASSWORD="${{ secrets.MYSQL_PASSWORD }}" \
           --set todoapp.secrets.DB_HOST="${{ secrets.APP_DB_HOST }}" \
-          --set todoapp.image.tag=${{ github.sha }}
+          --set-string todoapp.image.repository='${{ secrets.DOCKERHUB_USERNAME }}/todoapp' \
+          --set-string todoapp.image.tag='${{ inputs.version }}'
 
