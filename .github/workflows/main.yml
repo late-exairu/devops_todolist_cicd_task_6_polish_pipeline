@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DockerImageName: todoapp
+  DockerImageName: ${{ secrets.DOCKERHUB_USERNAME }}/todoapp
 
 jobs:
   python-ci:
@@ -74,7 +74,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.OsType }}-${{ matrix.PythonVersion }}
-          path: .
+          path: ./src
 
       - name: Upload helm artifacts
         if: github.ref_name == 'main' && matrix.OsType == 'ubuntu' && matrix.PythonVersion == '3.8'
@@ -96,20 +96,20 @@ jobs:
     if: ${{ github.ref_name == 'main' }}
     needs: python-ci
     outputs:
-      image-name: ${{ steps.set-image-name.outputs.name }}
+      image-repository: ${{ steps.set-image-repository.outputs.repository }}
     steps:
 
-    - name: Expose configured Docker image name
-      id: set-image-name
-      run: echo "name=${DOCKER_IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+    - name: Expose configured Docker image repository
+      id: set-image-repository
+      run: echo "repository=${DOCKER_IMAGE_REPOSITORY}" >> "$GITHUB_OUTPUT"
       env:
-        DOCKER_IMAGE_NAME: ${{ env.DockerImageName }}
+        DOCKER_IMAGE_REPOSITORY: ${{ env.DockerImageName }}
 
     - uses: actions/download-artifact@v4
       name: Download python artifacts
       with:
         name: ${{ inputs.artifact || 'ubuntu-3.8' }}
-        path: .
+        path: ./src
 
     - name: Login to Docker Hub
       uses: docker/login-action@v3
@@ -122,7 +122,7 @@ jobs:
       with:
         push: true
         context: ./src
-        tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.DockerImageName }}:${{ github.sha }}
+        tags: ${{ env.DockerImageName }}:${{ github.sha }}
 
   helm-ci:
     runs-on: ubuntu-22.04
@@ -162,7 +162,7 @@ jobs:
     with:
       environment: development
       version: ${{ github.sha }}
-      image-name: ${{ needs.docker-ci.outputs.image-name }}
+      image-repository: ${{ needs.docker-ci.outputs.image-repository }}
 
   deploy-helm-stg:
     name: Deploy helm to Staging
@@ -172,6 +172,6 @@ jobs:
     with:
       environment: staging
       version: ${{ github.sha }}
-      image-name: ${{ needs.docker-ci.outputs.image-name }}
+      image-repository: ${{ needs.docker-ci.outputs.image-repository }}
       helm-values-path: ./todoapp/values/stg.yaml
       helm-release-name: todoapp-staging
